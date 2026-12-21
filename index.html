@@ -37,6 +37,7 @@ input{width:100%;padding:14px;border:1px solid var(--line);border-radius:10px;ba
 .stub{flex:0 0 46px;display:grid;place-items:center;background:var(--ink);color:var(--on-ink);border-right:2px dashed var(--paper)}
 .card.ok{background:var(--okbg);border-color:var(--ok)}.card.ok .stub{background:var(--ok);color:var(--onst)}.card.ok .cnt{color:var(--ok);font-weight:800}
 .stub b{font-size:18px;font-weight:800}
+.stub.et,.card.ok .stub.et{background:#fff;color:#1E2226;box-shadow:inset 0 0 0 2px var(--ink)}.card.ok .stub.et{box-shadow:inset 0 0 0 2px var(--ok);color:var(--ok)}
 .body{flex:1;display:grid;gap:3px;padding:8px 10px;min-width:0}.r1,.r2{display:flex;gap:8px;align-items:center;justify-content:space-between}.r2{justify-content:flex-start;flex-wrap:wrap}
 .who{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tel{color:var(--mut);font-size:14px}
@@ -167,7 +168,7 @@ ul{list-style:none;margin:0;padding:0 14px;display:grid;gap:5px}
 .prw{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .prw .cp{display:flex;align-items:center;gap:2px;flex:0 0 auto}.prw .cp button{width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-weight:700;font-size:18px;line-height:1;font-family:inherit;display:grid;place-items:center}.prw .cp b{min-width:26px;text-align:center;font-size:16px}.prw.off .cp{opacity:.45}#prt .pq .ch{margin-left:auto;font-size:12px;font-weight:600;color:var(--mut);padding-right:6px}
 .prw input{width:22px;height:22px;flex:0 0 22px;accent-color:var(--ink)}
-.prw .pn{flex:0 0 auto;min-width:34px;font:800 17px Archivo,sans-serif}.prw .pm{flex:1;min-width:0}.prw .pm span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prw .pm small{color:var(--mut);font-size:12px}
+.prw .pn{flex:0 0 auto;min-width:34px;font:800 17px Archivo,sans-serif}.prw .pm{flex:1;min-width:0}.prw .pm span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prw .pm small{color:var(--mut);font-size:12px;display:block}.prw .pm small.pi{color:var(--ok);font-weight:600}.prw .pn.et{background:#fff;color:#1E2226;border:2px solid var(--ink);border-radius:6px;text-align:center;padding:1px 4px}
 #prt .pft{padding:12px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;align-items:center}#prt .pft .eb{flex:none;min-width:210px;max-width:100%;padding:11px 24px}
 #prt .pst{flex:1;overflow-y:auto;padding:18px 14px;display:flex;flex-direction:column;gap:12px;align-items:stretch}
 #prt .pst img{width:100%;max-width:420px;align-self:center;border:1px solid var(--line);border-radius:8px;background:#fff}
@@ -371,7 +372,7 @@ const store=(()=>{let m={},local=true;try{m=JSON.parse(localStorage.getItem("chk
   const save=()=>{if(local)try{localStorage.setItem("chk",JSON.stringify(m))}catch(e){}};
   return{get:k=>m[k],set(k,v){if(v)m[k]=v;else delete m[k];save()},replace(o){m=o},useRemote(){local=false;m={}},
     purge(ids){let c=0;Object.keys(m).forEach(k=>{if(!ids.has(k.split("|")[0])){delete m[k];c=1}});if(c)save()}}})();
-/* Etiquetas impresas: id de paquete → {u,t,c,b} (quién, cuándo, copias, tanda). Compartido por Firebase en "impresos/" */
+/* Etiquetas impresas: id de paquete → {u,t} (quién y cuándo). En Firebase va en checks/<id>/_etq, con la misma forma que una marca */
 const IMP=(()=>{let m={},local=true;try{m=JSON.parse(localStorage.getItem("imp")||"{}")}catch(e){}
   const save=()=>{if(local)try{localStorage.setItem("imp",JSON.stringify(m))}catch(e){}};
   return{get:id=>m[id],all:()=>m,set(id,v){m[id]=v;save()},replace(o){m=o},useRemote(){local=false;m={}},drop(id){delete m[id];save()},
@@ -440,9 +441,7 @@ const cur=()=>DATA[S.city].find(x=>x.id===S.open);
 const cname=c=>c==="SANTA MARIA"?"Santa María":c==="ESA"?"ESA":cap(c);
 const isE=()=>S.city==="ESA";
 const pgv=p=>p.pg==="PAGADO"?["g","✓ Pagado"]:p.pg==="PARCIAL"?["a","Parcial"]:["b","Sin pagar"];
-const impT=p=>{const i=IMP.get(p.id);return '<em class="t '+(i?"sg":"am")+'">'+(i?"Etiqueta ✓":"Sin etiqueta")+'</em>'};
-const tags=(p,np)=>impT(p)+tags0(p,np);
-const tags0=(p,np)=>isE()?esT(p):(np?"":'<em class="t '+{g:"sg",a:"am",b:"sb"}[pgv(p)[0]]+'">'+pgv(p)[1]+'</em>')+'<em class="t '+(p.es==="ENTREGADO"?"sg":"mu")+'">'+cap(p.es)+'</em><em class="t '+(p.pa==="SI"?"bl":"mu")+'">Papeles '+(p.pa==="SI"?"sí":"no")+'</em>'+(isE()?'<em class="t '+(prY(p.ex)?"bl":"mu")+'">Extras '+(prY(p.ex)?"sí":"no")+'</em><em class="t '+(prY(p.ac)?"bl":"mu")+'">Correo '+(prY(p.ac)?"sí":"no")+'</em>':"");
+const tags=(p,np)=>isE()?esT(p):(np?"":'<em class="t '+{g:"sg",a:"am",b:"sb"}[pgv(p)[0]]+'">'+pgv(p)[1]+'</em>')+'<em class="t '+(p.es==="ENTREGADO"?"sg":"mu")+'">'+cap(p.es)+'</em><em class="t '+(p.pa==="SI"?"bl":"mu")+'">Papeles '+(p.pa==="SI"?"sí":"no")+'</em>'+(isE()?'<em class="t '+(prY(p.ex)?"bl":"mu")+'">Extras '+(prY(p.ex)?"sí":"no")+'</em><em class="t '+(prY(p.ac)?"bl":"mu")+'">Correo '+(prY(p.ac)?"sí":"no")+'</em>':"");
 const esT=p=>["ex","ac","pa"].map(k=>[k,{ex:"Extras",ac:"Correo",pa:"Papeles"}[k]]).map(([k,n])=>'<em class="t '+(prY(p[k])?"bl":"mu")+'">'+n+" "+(prY(p[k])?"sí":"no")+"</em>").join("");
 function prY(v){return String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toUpperCase()==="SI"}
 
@@ -508,10 +507,16 @@ function renderTop(){
   $("#est").classList.toggle("s4",isE());$("#clr").hidden=!fAct();
   $("#est").innerHTML=(isE()?[["TODOS","Todos"],["PROGRESO","Progreso"],["COMPLETO","Completo"],["FALTA","Falta"]]:[["PENDIENTE","Pendiente"],["ENTREGADO","Entregado"],["TODOS","Todos"]]).map(([v,l])=>'<button data-e="'+v+'" class="'+(S.est===v?"on":"")+'">'+l+'</button>').join("");
 }
+/* Etiqueta impresa: el número se ve como ticket blanco */
+const etqC=p=>IMP.get(p.id)?" et":"";
+const etqA=p=>{const i=IMP.get(p.id);return i?", etiqueta impresa"+(i.u?" por "+esc(i.u):""):""};
+/* Fecha fácil de leer: "hoy 10:42", "ayer 10:42" o "21 dic 10:42" */
+const cuando=t=>{const d=new Date(t),h=d.toLocaleTimeString("es",{hour:"numeric",minute:"2-digit"}),n=new Date(),a=new Date(n);a.setDate(n.getDate()-1);
+  return d.toDateString()===n.toDateString()?"hoy "+h:d.toDateString()===a.toDateString()?"ayer "+h:d.toLocaleDateString("es",{day:"numeric",month:"short"}).replace(".","")+" "+h};
 function card(p){
-  if(isE())return '<button class="card" data-id="'+esc(p.id)+'" aria-label="Paquete '+p.n+'"><span class="stub"><b>'+p.n+'</b></span><span class="body"><span class="r1"><span class="who">'+esc(p.r)+'</span></span><span class="r2"><span class="tel">'+esc(p.t)+'</span>'+tags(p)+'</span></span></button>';
+  if(isE())return '<button class="card" data-id="'+esc(p.id)+'" aria-label="Paquete '+p.n+etqA(p)+'"><span class="stub'+etqC(p)+'"><b>'+p.n+'</b></span><span class="body"><span class="r1"><span class="who">'+esc(p.r)+'</span></span><span class="r2"><span class="tel">'+esc(p.t)+'</span>'+tags(p)+'</span></span></button>';
   const g=prog(p),pc=g.n?Math.round(g.d/g.n*100):0,ok=g.n&&g.d===g.n;
-  return '<button class="card'+(ok?" ok":"")+'" data-id="'+esc(p.id)+'" aria-label="Paquete '+p.n+'"><span class="stub"><b>'+p.n+'</b></span><span class="body"><span class="r1"><span class="who">'+esc(p.r)+'</span><span class="cnt">'+(ok?"✓ ":"")+g.d+'/'+g.n+'</span></span><span class="r2"><span class="tel">'+esc(p.t)+'</span>'+tags(p)+'</span><span class="bar"><i style="width:'+pc+'%"></i></span></span></button>';
+  return '<button class="card'+(ok?" ok":"")+'" data-id="'+esc(p.id)+'" aria-label="Paquete '+p.n+etqA(p)+'"><span class="stub'+etqC(p)+'"><b>'+p.n+'</b></span><span class="body"><span class="r1"><span class="who">'+esc(p.r)+'</span><span class="cnt">'+(ok?"✓ ":"")+g.d+'/'+g.n+'</span></span><span class="r2"><span class="tel">'+esc(p.t)+'</span>'+tags(p)+'</span><span class="bar"><i style="width:'+pc+'%"></i></span></span></button>';
 }
 function renderList(){
   const all=DATA[S.city];
@@ -726,7 +731,7 @@ $("#hsh").addEventListener("click",e=>{const t=e.target.closest("[data-ht]");if(
   });
 }
 $("#lb").addEventListener("click",()=>{$("#lb").hidden=true;$("#lb").querySelectorAll(".fl").forEach(n=>n.remove())});
-const RT={on:false,ids:new Set(),pids:new Set(),logs:{}};
+const RT={on:false,ids:new Set(),logs:{}},ETQ="_etq";
 const rf=(()=>{let q=0;return()=>{if(q)return;q=1;setTimeout(()=>{q=0;if(!$("#app").hidden)refresh()},0)}})();
 async function fbLib(){
   if(window.__FB)return window.__FB;
@@ -741,10 +746,9 @@ async function rtInit(){
     const first=new Promise(res=>{RT.first=res});
     f.onValue(f.ref(db,"checks"),snap=>{
       const v=snap.val()||{},m={};RT.ids=new Set(Object.keys(v));
-      for(const id in v)for(const ik in v[id]){const c=v[id][ik];if(c&&c.on)m[id+"|"+ik]={u:c.u,t:c.t}}
-      store.replace(m);RT.first&&RT.first();rf();cleanup();
+      const im={};for(const id in v)for(const ik in v[id]){const c=v[id][ik];if(ik===ETQ){if(c&&c.on)im[id]={u:c.u,t:c.t};continue}if(c&&c.on)m[id+"|"+ik]={u:c.u,t:c.t}}
+      store.replace(m);IMP.replace(im);if(!$("#prt").hidden&&PR.st==="sel"){prLast();prRows()}RT.first&&RT.first();rf();cleanup();
     },()=>{$("#net").textContent="No se pudo leer la base de datos. Revisa las reglas de Firebase.";$("#net").hidden=false;RT.first&&RT.first()});
-    f.onValue(f.ref(db,"impresos"),snap=>{const v=snap.val()||{};RT.pids=new Set(Object.keys(v));IMP.replace(v);rf();if(!$("#prt").hidden&&PR.st==="sel"){prLast();prRows()}},()=>{});
     let nt;f.onValue(f.ref(db,".info/connected"),s=>{clearTimeout(nt);if(s.val())$("#net").hidden=true;else nt=setTimeout(()=>{$("#net").textContent="Sin conexión: tus marcas se guardarán cuando vuelva el internet.";$("#net").hidden=false},3000)});
     store.useRemote();H.useRemote();IMP.useRemote();RT.on=true;
     await Promise.race([first,new Promise(r=>setTimeout(r,6000))]);
@@ -752,8 +756,8 @@ async function rtInit(){
 }
 RT.set=(id,ik,v)=>RT.f.set(RT.f.ref(RT.db,"checks/"+id+"/"+ik),v);
 RT.push=(id,e)=>RT.f.push(RT.f.ref(RT.db,"log/"+id),e);
-RT.imp=(id,v)=>RT.f.set(RT.f.ref(RT.db,"impresos/"+id),v);
-RT.remove=id=>{RT.f.remove(RT.f.ref(RT.db,"checks/"+id));RT.f.remove(RT.f.ref(RT.db,"impresos/"+id));IMP.drop(id);RT.f.remove(RT.f.ref(RT.db,"log/"+id));if(RT.logs[id]){RT.logs[id]();delete RT.logs[id]}H.drop(id)};
+RT.imp=(id,v)=>RT.f.set(RT.f.ref(RT.db,"checks/"+id+"/"+ETQ),{on:true,u:v.u,t:v.t});
+RT.remove=id=>{RT.f.remove(RT.f.ref(RT.db,"checks/"+id));IMP.drop(id);RT.f.remove(RT.f.ref(RT.db,"log/"+id));if(RT.logs[id]){RT.logs[id]();delete RT.logs[id]}H.drop(id)};
 RT.listenLog=id=>{
   if(RT.logs[id])return;const f=RT.f;
   RT.logs[id]=f.onValue(f.query(f.ref(RT.db,"log/"+id),f.limitToLast(200)),snap=>{
@@ -768,8 +772,8 @@ function cleanup(){
   const cur=new Set(Object.values(DATA).flat().map(p=>p.id));if(!cur.size)return;
   let miss={};try{miss=JSON.parse(localStorage.getItem("miss")||"{}")}catch(e){}
   const now=Date.now();let ch=false;
-  Object.keys(miss).forEach(id=>{if(cur.has(id)||(!RT.ids.has(id)&&!RT.pids.has(id))){delete miss[id];ch=true}});
-  new Set([...RT.ids,...RT.pids]).forEach(id=>{if(cur.has(id))return;
+  Object.keys(miss).forEach(id=>{if(cur.has(id)||!RT.ids.has(id)){delete miss[id];ch=true}});
+  RT.ids.forEach(id=>{if(cur.has(id))return;
     if(!miss[id]){miss[id]=now;ch=true}
     else if(now-miss[id]>=600000){RT.remove(id);delete miss[id];ch=true}});
   if(ch)try{localStorage.setItem("miss",JSON.stringify(miss))}catch(e){}
@@ -825,10 +829,10 @@ function closePr(){if(PR.go)return;$("#prt").hidden=true;PR.f=null}
 /* Última tanda de etiquetas generada en esta ciudad (la más reciente de "impresos") */
 function prLast(){const e=$("#prlast");if(!e)return;const ids=new Set((DATA[S.city]||[]).map(p=>p.id)),A=Object.entries(IMP.all()).filter(([id])=>ids.has(id));
   if(PR.mode==="rep"||PR.only||!A.length){e.hidden=true;return}
-  const top=A.reduce((a,b)=>b[1].t>a[1].t?b:a)[1],tb=top.b||top.t,ns=A.filter(([,v])=>(v.b||v.t)===tb).map(([id])=>(DATA[S.city].find(p=>p.id===id)||{}).n).sort((a,b)=>a-b);
-  e.innerHTML='<b>Última impresión:</b> '+(ns.length===1?"paquete ":"paquetes ")+esc(ns.join(", "))+' · '+fmt(top.t)+(top.u?' · '+esc(top.u):"");e.hidden=false}
+  const top=A.reduce((a,b)=>b[1].t>a[1].t?b:a)[1],ns=A.filter(([,v])=>v.t===top.t).map(([id])=>(DATA[S.city].find(p=>p.id===id)||{}).n).sort((a,b)=>a-b);
+  e.innerHTML='<b>Última impresión:</b> '+(ns.length===1?"paquete ":"paquetes ")+esc(ns.join(", "))+' · '+cuando(top.t)+(top.u?' · por '+esc(top.u):"");e.hidden=false}
 function prCount(){const L=prSel(),n=L.length,t=L.reduce((a,p)=>a+prC(p.id),0),b=$("#prg");if(b){b.disabled=!n;b.textContent=!n?"Selecciona paquetes":PR.mode==="rep"?"Generar reporte ("+n+(n===1?" paquete":" paquetes")+")":"Generar PDF ("+t+(t===1?" etiqueta":" etiquetas")+")"}const c=$("#prc");if(c)c.textContent=n+" de "+prVis().length+" seleccionados"}
-function prRows(){const L=prVis();$("#prl").innerHTML=L.length?L.map(p=>'<label class="prw'+(PR.sel.has(p.id)?"":" off")+'" data-id="'+esc(p.id)+'"><input type="checkbox" data-id="'+esc(p.id)+'"'+(PR.sel.has(p.id)?" checked":"")+'><span class="pn">'+p.n+'</span><span class="pm"><span>'+esc(p.r)+'</span><small>'+prEs(p)+' · '+pgv(p)[1].replace("✓ ","")+(p.it&&PR.mode!=="rep"?" · con info":"")+(PR.mode==="rep"?"":IMP.get(p.id)?" · impresa "+fmt(IMP.get(p.id).t):" · sin imprimir")+'</small></span>'+(PR.mode==="rep"?"":'<span class="cp"><button type="button" data-cp="-1" aria-label="Menos copias">−</button><b>'+prC(p.id)+'</b><button type="button" data-cp="1" aria-label="Más copias">+</button></span>')+'</label>').join(""):'<p class="empty">Sin resultados.</p>'}
+function prRows(){const L=prVis();$("#prl").innerHTML=L.length?L.map(p=>'<label class="prw'+(PR.sel.has(p.id)?"":" off")+'" data-id="'+esc(p.id)+'"><input type="checkbox" data-id="'+esc(p.id)+'"'+(PR.sel.has(p.id)?" checked":"")+'><span class="pn'+(PR.mode==="rep"?"":etqC(p))+'">'+p.n+'</span><span class="pm"><span>'+esc(p.r)+'</span><small>'+prEs(p)+' · '+pgv(p)[1].replace("✓ ","")+(p.it&&PR.mode!=="rep"?" · con info":"")+(PR.mode==="rep"?"":IMP.get(p.id)?'</small><small class="pi">✓ Impresa por '+esc(IMP.get(p.id).u||"—")+" · "+cuando(IMP.get(p.id).t):"")+'</small></span>'+(PR.mode==="rep"?"":'<span class="cp"><button type="button" data-cp="-1" aria-label="Menos copias">−</button><b>'+prC(p.id)+'</b><button type="button" data-cp="1" aria-label="Más copias">+</button></span>')+'</label>').join(""):'<p class="empty">Sin resultados.</p>'}
 function renderPr(){
   const t=$("#prt"),h0='<div class="ph0"><b>'+(PR.mode==="rep"?"Reporte · "+cname(S.city):PR.only?"Etiqueta · "+cname(S.city)+" - "+prAll()[0].n:"Etiquetas · "+cname(S.city))+'</b><button class="ib" id="prx" aria-label="Cerrar">'+I.x+'</button></div>',h='<div class="pbk" id="pbk"></div><div class="pdlg" role="dialog" aria-label="Etiquetas">'+h0,e0='</div>';
   if(PR.st==="sel"){
@@ -864,7 +868,7 @@ async function prGen(){
   PR.go=false;renderPr();
 }
 /* Anota en Firebase (para todo el equipo) qué paquetes tienen etiqueta, y lo deja en su historial */
-function prMark(L){const t=Date.now();L.forEach(p=>{const v={u:S.user,t,c:prC(p.id),b:t};IMP.set(p.id,v);
+function prMark(L){const t=Date.now();L.forEach(p=>{const v={u:S.user,t};IMP.set(p.id,v);
   if(RT.on)RT.imp(p.id,v).catch(()=>{$("#net").textContent="No se pudo guardar qué etiquetas se imprimieron. Revisa las reglas de Firebase.";$("#net").hidden=false});
   logEv(p.id,"imprimió",prC(p.id)>1?"Etiqueta ("+prC(p.id)+" copias)":"Etiqueta")});rf()}
 async function prPack(ctx){
