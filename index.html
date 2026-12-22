@@ -417,7 +417,7 @@ async function load_(force){
   Object.values(D).forEach(a=>a.forEach(p=>{p.c=p.c.filter(keep);p.m=p.m.filter(keep)}));
   DATA=D;
   const ids=new Set(Object.values(D).flat().map(p=>p.id));
-  if(RT.on)cleanup();else if(ids.size){store.purge(ids);H.purge(ids);IMP.purge(ids)}   /* paquetes que ya no existen: se borran sus marcas e historial */
+  if(RT.on)cleanup(force);else if(ids.size){store.purge(ids);H.purge(ids);IMP.purge(ids)}   /* paquetes que ya no existen: se borran sus marcas e historial */
   if(S.open&&!cur()){closeDet()}else if(S.open){refresh()}
   renderTop();renderList();
 }
@@ -425,7 +425,9 @@ const vf=p=>{const g=prog(p);return isE()||S.v==="T"||(S.v==="N"&&g.d===0)||(S.v
 const MON={ENE:1,FEB:2,MAR:3,ABR:4,MAY:5,JUN:6,JUL:7,AGO:8,SEP:9,SET:9,OCT:10,NOV:11,DIC:12,JAN:1,APR:4,AUG:8,DEC:12};
 const tv=p=>{const f=String(p.fv||"").trim().toUpperCase();if(!f)return 0;const m=f.match(/^(\d{1,2})\s+([A-ZÁ]{3})[A-Z]*\.?\s+(\d{4})$/);return m&&MON[m[2]]?(+m[3])*10000+MON[m[2]]*100+(+m[1]):1};
 const srt=a=>a.slice().sort((x,y)=>{if(isE())return (x.rp||"").localeCompare(y.rp||"",undefined,{numeric:true})||x.n-y.n;const a=tv(x),b=tv(y);if(a===b)return (x.fv||"").localeCompare(y.fv||"")||x.n-y.n;return a===0?-1:b===0?1:b-a});
-const vis=()=>srt(DATA[S.city]).filter(p=>(S.est==="TODOS"||p.es===S.est)&&vf(p)&&(isE()||S.vj==="T"||(p.fv||"")===S.vj)&&(!isE()||((S.fx==="T"||(S.fx==="SI")===prY(p.ex))&&(S.fa==="T"||(S.fa==="SI")===prY(p.ac))))&&(!S.q||(p.n+" "+p.r+" "+p.t).toLowerCase().includes(S.q)));
+/* Buscar cliente o paquete: sin importar tildes; un teléfono (5 números o más) también se encuentra escrito seguido */
+const hit=(p,q)=>{const d=q.replace(/[\s()+.-]/g,"");return norm(p.n+" "+p.r+" "+p.t).includes(norm(q))||(/^\d{5,}$/.test(d)&&String(p.t).replace(/\D/g,"").includes(d))};
+const vis=()=>srt(DATA[S.city]).filter(p=>(S.est==="TODOS"||p.es===S.est)&&vf(p)&&(isE()||S.vj==="T"||(p.fv||"")===S.vj)&&(!isE()||((S.fx==="T"||(S.fx==="SI")===prY(p.ex))&&(S.fa==="T"||(S.fa==="SI")===prY(p.ac))))&&(!S.q||hit(p,S.q)));
 const PH=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>`;
 const IC=d=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const I={x:IC('<path d="M6 6l12 12M18 6L6 18"/>'),sun:IC('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),moon:IC('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),out:IC('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'),l:IC('<path d="M15 18l-6-6 6-6"/>'),r:IC('<path d="M9 6l6 6-6 6"/>'),h:IC('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),f:IC('<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'),dn:IC('<path d="M6 9l6 6 6-6"/>')};
@@ -594,9 +596,10 @@ function logEv(id,a,x,n){const e={u:S.user,t:Date.now(),a,x};if(n)e.n=n;if(RT.on
 function toggle(k){if(S.ed)return;const p=cur(),x=items(p).find(i=>i.k===k);if(!x)return;const on=!store.get(k);setMark(p,x,on);logEv(p.id,on?"marcó":"desmarcó",x.t);rf()}
 function markAll(sec){
   if(S.ed)return;const p=cur(),it=items(p).filter(x=>!sec||x.s===sec),all=it.every(x=>store.get(x.k)),ch=it.filter(x=>all?store.get(x.k):!store.get(x.k));
-  ch.forEach(x=>setMark(p,x,!all));
-  if(ch.length)logEv(p.id,all?"desmarcó":"marcó",!sec?"todo el paquete":sec==="c"?"todo el contenido":"toda la medicina",ch.length);
-  rf();
+  const que=!sec?"todo el paquete":sec==="c"?"todo el contenido":"toda la medicina";
+  const run=()=>{ch.forEach(x=>setMark(p,x,!all));if(ch.length)logEv(p.id,all?"desmarcó":"marcó",que,ch.length);if(cur())rf()};
+  if(!all||!ch.length)return run();
+  ask({title:"¿Desmarcar todo?",msg:"Se quita la marca de "+que+" para todo el equipo.",ok:"Desmarcar",run:async()=>run()});   /* solo al desmarcar: un toque por error borraba el conteo */
 }
 const fAct=()=>S.est!=="TODOS"||S.v!=="T"||S.vj!=="T"||S.fx!=="T"||S.fa!=="T"||!!S.q;
 function clearF(){S.est="TODOS";S.v="T";S.vj="T";S.fx="T";S.fa="T";S.q="";S.rq.pk="";$("#q").value="";$("#qc").hidden=true;renderTop();renderList()}
@@ -766,8 +769,9 @@ RT.listenLog=id=>{
   });
 };
 RT.stopLogs=()=>{Object.values(RT.logs).forEach(u=>u());RT.logs={}};
-/* Limpieza de la rotación: un paquete que ya no está en el Sheet (y sigue ausente 10 min después) pierde sus marcas e historial */
-function cleanup(){
+/* Limpieza de la rotación: un paquete que ya no está en el Sheet (y sigue ausente 10 min después) pierde sus marcas e historial.
+   Solo se borra con la lista recién pedida al Sheet (fresh): con la que quedó cargada hace rato, un paquete nuevo parece que no existe */
+function cleanup(fresh){
   if(!RT.on||!Object.keys(DATA).length)return;
   const cur=new Set(Object.values(DATA).flat().map(p=>p.id));if(!cur.size)return;
   let miss={};try{miss=JSON.parse(localStorage.getItem("miss")||"{}")}catch(e){}
@@ -775,7 +779,7 @@ function cleanup(){
   Object.keys(miss).forEach(id=>{if(cur.has(id)||!RT.ids.has(id)){delete miss[id];ch=true}});
   RT.ids.forEach(id=>{if(cur.has(id))return;
     if(!miss[id]){miss[id]=now;ch=true}
-    else if(now-miss[id]>=600000){RT.remove(id);delete miss[id];ch=true}});
+    else if(fresh&&now-miss[id]>=600000){RT.remove(id);delete miss[id];ch=true}});
   if(ch)try{localStorage.setItem("miss",JSON.stringify(miss))}catch(e){}
 }
 let rt;
@@ -809,8 +813,8 @@ const PR={sel:new Set(),cp:new Map(),only:null,q:"",fe:"PENDIENTE",fp:"T",fv:"T"
 const prSi=p=>String(p.pa||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toUpperCase()==="SI";
 const prC=id=>PR.cp.get(id)||1;
 const prAll=()=>(DATA[S.city]||[]).filter(p=>!PR.only||p.id===PR.only).sort((a,b)=>a.n-b.n);
-const prVis=()=>{if(PR.only)return prAll();const q=PR.q.trim().toLowerCase();return prAll().filter(p=>{const g=prog(p);
-  return (!q||(p.n+" "+p.r+" "+p.t).toLowerCase().includes(q))&&(PR.fe==="TODOS"||p.es===PR.fe)&&(PR.ft==="T"||isE()||PR.ft===(p.fv||""))&&(PR.fp==="T"||(PR.fp==="SI")===prSi(p))&&(!isE()||((PR.fx==="T"||(PR.fx==="SI")===prY(p.ex))&&(PR.fa==="T"||(PR.fa==="SI")===prY(p.ac))))&&(PR.fv==="T"||(PR.fv==="N"&&g.d===0)||(PR.fv==="P"&&g.d>0&&g.d<g.n)||(PR.fv==="C"&&g.n>0&&g.d===g.n))&&(PR.mode==="rep"||PR.fi==="T"||(PR.fi==="SI")===!!IMP.get(p.id))})};
+const prVis=()=>{if(PR.only)return prAll();const q=PR.q.trim();return prAll().filter(p=>{const g=prog(p);
+  return (!q||hit(p,q))&&(PR.fe==="TODOS"||p.es===PR.fe)&&(PR.ft==="T"||isE()||PR.ft===(p.fv||""))&&(PR.fp==="T"||(PR.fp==="SI")===prSi(p))&&(!isE()||((PR.fx==="T"||(PR.fx==="SI")===prY(p.ex))&&(PR.fa==="T"||(PR.fa==="SI")===prY(p.ac))))&&(PR.fv==="T"||(PR.fv==="N"&&g.d===0)||(PR.fv==="P"&&g.d>0&&g.d<g.n)||(PR.fv==="C"&&g.n>0&&g.d===g.n))&&(PR.mode==="rep"||PR.fi==="T"||(PR.fi==="SI")===!!IMP.get(p.id))})};
 const prSel=()=>prVis().filter(p=>PR.sel.has(p.id));
 const prFSum=()=>{const a=[];if(PR.fe!=="TODOS")a.push(cap(PR.fe));if(PR.fp!=="T"&&PR.mode!=="rep")a.push("Papeles "+(PR.fp==="SI"?"sí":"no"));if(PR.fv!=="T"&&!isE())a.push({N:"Sin iniciar",P:"En progreso",C:"Completos"}[PR.fv]);if(PR.ft!=="T"&&!isE())a.push(PR.ft||"Sin fecha");if(isE()&&PR.fx!=="T")a.push("Meter "+(PR.fx==="SI"?"sí":"no"));if(isE()&&PR.fa!=="T")a.push("Sacar "+(PR.fa==="SI"?"sí":"no"));if(PR.mode!=="rep"&&PR.fi!=="T")a.push(PR.fi==="SI"?"Ya impresas":"Sin imprimir");return a.length?a.join(" · "):"Sin filtros"};
 const prSeg=(k,id,L)=>'<div class="seg'+(L.length===4?" s4":"")+'" id="'+id+'">'+L.map(([v,l])=>'<button type="button" data-'+k+'="'+v+'" class="'+(PR["f"+k]===v?"on":"")+'">'+l+'</button>').join("")+'</div>';
@@ -985,7 +989,7 @@ $("#prt").addEventListener("click",async e=>{
   if(e.target.closest("#pra")){prVis().forEach(p=>PR.sel.add(p.id));prRows();return prCount()}
   if(e.target.closest("#prn")){prVis().forEach(p=>PR.sel.delete(p.id));prRows();return prCount()}
   const f0=e.target.closest("#prf0");if(f0){PR.fo=!PR.fo;f0.setAttribute("aria-expanded",PR.fo);$("#prf").hidden=!PR.fo;return}
-  const sb=e.target.closest("#prfe button,#prfp button,#prfv button,#prfi button");
+  const sb=e.target.closest("#prfe button,#prfp button,#prfv button,#prfi button,#prfx button,#prfa button");
   if(sb){const d=sb.dataset;if(d.e)PR.fe=d.e;if(d.p)PR.fp=d.p;if(d.v)PR.fv=d.v;if(d.x)PR.fx=d.x;if(d.a)PR.fa=d.a;if(d.i)PR.fi=d.i;PR.sel=new Set(prVis().map(p=>p.id));prFilt();prRows();return prCount()}
   if(e.target.closest("#prg")){PR.win=null;const rp=PR.mode==="rep";try{PR.win=window.open("","_blank");if(PR.win){PR.win.document.title=rp?"Reporte":"Etiquetas";PR.win.document.body.innerHTML='<p style="font:16px -apple-system,Arial,sans-serif;padding:24px">Generando '+(rp?"reporte":"etiquetas")+'…</p>'}}catch(er){PR.win=null}return rp?prGenRep():prGen()}
   if(e.target.closest("#prb")){PR.st="sel";PR.f=null;return renderPr()}
